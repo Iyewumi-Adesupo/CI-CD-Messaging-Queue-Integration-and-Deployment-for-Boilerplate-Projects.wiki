@@ -132,7 +132,9 @@ jobs:
   * In the GitHub repository, navigate to Settings > Secrets and add the following secrets:
 
 **HOST**: Your server's IP address or hostname.
+
 **USERNAME**: Your SSH username.
+
 **PASSWORD**: Your SSH password.
 
 **Running Tests**
