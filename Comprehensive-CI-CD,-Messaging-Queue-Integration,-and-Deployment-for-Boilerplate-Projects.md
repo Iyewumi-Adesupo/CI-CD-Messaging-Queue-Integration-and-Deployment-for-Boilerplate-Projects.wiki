@@ -2,6 +2,7 @@
 
 This stage involves setting up advanced CI/CD pipelines with GitHub Actions, integrating appropriate messaging queues, and managing the deployment of boilerplate projects. The focus is on automating build, test, and deployment tasks. Successful execution aims to streamline project management, ensure reliable deployments, and foster team success.
 
+
 Based on the task, we were required to set up a comprehensive CI/CD pipeline using GitHub Actions. This documentation outlines our approach, which included Docker integration, CI/CD pipeline setup, and Nginx configuration. The primary goal was to ensure a robust, automated build, test, and deployment process for our Next.js application, while maintaining high availability and minimizing downtime.
 
 **Docker Integration**
@@ -39,6 +40,82 @@ Based on the task, we were required to set up a comprehensive CI/CD pipeline usi
   * Run all existing unit and integration tests against the build.
   * Collaborate with testers to include their tests in the CI pipeline.
 
+**CI/CD Pipeline Setup**
+
+  **Introduction**
+    This page provides an overview and step-by-step guide for setting up a CI/CD pipeline for the Next.js application using GitHub Actions. The 
+    pipeline includes using a script for Dockerizing the application and hosting it on an Ubuntu server.
+
+**GitHub Actions Workflow**
+  * Create a .github/workflows/ci-cd.yml file in your repository with the following content:
+
+```yaml
+name: Development CI/CD Pipeline
+
+on:
+  push:
+    branches:
+      - dev
+    paths-ignore:
+      - .github/workflows/**
+
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v3
+        with:
+          node-version: '20'
+
+      - name: Cache pnpm modules
+        uses: actions/cache@v3
+        with:
+          path: ~/.pnpm-store
+          key: ${{ runner.os }}-pnpm-${{ hashFiles('**/pnpm-lock.yaml') }}
+          restore-keys: |
+            ${{ runner.os }}-pnpm-
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9
+
+      - name: Install dependencies
+        run: pnpm install
+
+      - name: Lint code
+        run: pnpm lint
+
+      - name: Build project
+        run: pnpm build
+
+      - name: Run tests
+        run: pnpm run test:ci
+
+  deploy:
+    runs-on: ubuntu-latest
+    needs: build
+
+    steps:
+      - name: Deploy to dev environment
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.HOST }}
+          username: ${{ secrets.USERNAME }}
+          password: ${{ secrets.PASSWORD }}
+          script: |
+            ./deploy_dev.sh
+```
+
 **CI/CD Pipeline Configuration**
   * The CI pipeline is defined in a .github/workflows/ci.yml file and includes the following steps:
 
@@ -50,53 +127,23 @@ Based on the task, we were required to set up a comprehensive CI/CD pipeline usi
     * Push Docker Images: Pushes Docker images to the container registry.
     * Deploy to Environment: Deploys the application to the respective environment based on the branch.
 
-```yaml
-name: CI Pipeline
+**Secrets Configuration**
 
-on:
-  push:
-    branches:
-      - dev
-      - main
+  * In the GitHub repository, navigate to Settings > Secrets and add the following secrets:
 
-jobs:
-  build-and-deploy:
-    runs-on: ubuntu-latest
+**HOST**: Your server's IP address or hostname.
+**USERNAME**: Your SSH username.
+**PASSWORD**: Your SSH password.
 
-    steps:
-    - name: Checkout Code
-      uses: actions/checkout@v2
+**Running Tests**
+  * All existing unit and integration tests are executed against the build to maintain code quality.
 
-    - name: Set Up Node.js
-      uses: actions/setup-node@v2
-      with:
-        node-version: '14'
+**Building the Application**
+  * The pnpm build command will build the Next.js application, preparing it for deployment.
 
-    - name: Install Dependencies
-      run: npm install
-
-    - name: Run Tests
-      run: npm test
-
-    - name: Build Docker Images
-      run: |
-        docker-compose -f docker/development/docker-compose.yml build
-        docker-compose -f docker/production/docker-compose.yml build
-
-    - name: Push Docker Images
-      run: |
-        docker-compose -f docker/development/docker-compose.yml push
-        docker-compose -f docker/production/docker-compose.yml push
-
-    - name: Deploy to Environment
-      if: github.ref == 'refs/heads/dev'
-      run: docker-compose -f docker/development/docker-compose.yml up -d
-
-    - name: Deploy to Production
-      if: github.ref == 'refs/heads/main'
-      run: docker-compose -f docker/production/docker-compose.yml up -d
-
-```
+**Deployment Steps**
+  * The deployment process uses an SSH action to run a deployment script (deploy_dev.sh) on the server. The script handles building the application 
+    using docker-compose and bringing them live.
 
 **Folder Structure**
 
