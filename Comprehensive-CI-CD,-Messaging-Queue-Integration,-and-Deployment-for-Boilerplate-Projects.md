@@ -174,13 +174,13 @@ server {
   * Used Let's Encrypt for SSL certificates to secure the connections.
 
 **Database Setup**
+  * Set up unique databases for development and production environments on the same server.
+  * Separate databases for development and production environments are configured and operational.
 
-> Set up unique databases for development and production environments on the same server.
-> > Separate databases for development and production environments are configured and operational.
-
- **Deployment**
-> Deploy Projects
-1. Use CI/CD pipelines to deploy the template projects.
-1. Aim for 99% uptime and ensure projects are accessible via domain names.
-1. NGINX is set to listen to port 
-1. Set up DNS for the domain names.
+**Deployment**
+  
+**Deploy Projects**
+  * Use CI/CD pipelines to deploy the template projects.
+  * Aim for 99% uptime and ensure projects are accessible via domain names.
+  * NGINX is set to listen to port 
+  * Set up DNS for the domain names.
